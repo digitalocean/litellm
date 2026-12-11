@@ -2,10 +2,9 @@
 
 from typing import Final
 
-import orjson
+import meteorjson as orjson
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from fastapi.responses import ORJSONResponse
-
+from litellm.proxy.common_utils.meteorjson_response import MeteorJSONResponse
 from litellm._logging import verbose_proxy_logger
 from litellm.proxy._types import *
 from litellm.proxy.auth.user_api_key_auth import UserAPIKeyAuth, user_api_key_auth
@@ -17,25 +16,25 @@ router: Final = APIRouter()
 @router.post(
     "/v1/search/{search_tool_name}",
     dependencies=[Depends(user_api_key_auth)],
-    response_class=ORJSONResponse,
+    response_class=MeteorJSONResponse,
     tags=["search"],
 )
 @router.post(
     "/search/{search_tool_name}",
     dependencies=[Depends(user_api_key_auth)],
-    response_class=ORJSONResponse,
+    response_class=MeteorJSONResponse,
     tags=["search"],
 )
 @router.post(
     "/v1/search",
     dependencies=[Depends(user_api_key_auth)],
-    response_class=ORJSONResponse,
+    response_class=MeteorJSONResponse,
     tags=["search"],
 )
 @router.post(
     "/search",
     dependencies=[Depends(user_api_key_auth)],
-    response_class=ORJSONResponse,
+    response_class=MeteorJSONResponse,
     tags=["search"],
 )
 async def search(
@@ -241,13 +240,13 @@ async def search(
 @router.get(
     "/v1/search/tools",
     dependencies=[Depends(user_api_key_auth)],
-    response_class=ORJSONResponse,
+    response_class=MeteorJSONResponse,
     tags=["search"],
 )
 @router.get(
     "/search/tools",
     dependencies=[Depends(user_api_key_auth)],
-    response_class=ORJSONResponse,
+    response_class=MeteorJSONResponse,
     tags=["search"],
 )
 async def list_search_tools(

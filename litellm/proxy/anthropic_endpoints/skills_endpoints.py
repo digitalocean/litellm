@@ -5,7 +5,7 @@ Anthropic Skills API endpoints - /v1/skills
 from types import MappingProxyType
 from typing import Annotated, Final
 
-import orjson
+import meteorjson as orjson
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from typing_extensions import ReadOnly, TypedDict, assert_never
 

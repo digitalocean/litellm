@@ -31,7 +31,7 @@ from dataclasses import dataclass
 from typing import Any, Dict, Optional
 from unittest.mock import AsyncMock, MagicMock, patch
 
-import orjson
+import meteorjson as orjson
 import pytest
 
 

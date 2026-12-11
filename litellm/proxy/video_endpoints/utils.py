@@ -1,7 +1,6 @@
 from typing import Any, Final
 
-import orjson
-
+import meteorjson as orjson
 from litellm.types.videos.utils import encode_character_id_with_provider
 
 

@@ -4,7 +4,7 @@ from collections.abc import Collection, Mapping
 from types import MappingProxyType, UnionType
 from typing import Annotated, Any, Final, Union, get_args, get_origin
 
-import orjson
+import meteorjson as orjson
 from fastapi import Request, UploadFile, status
 from typing_extensions import NotRequired, ReadOnly, Required
 

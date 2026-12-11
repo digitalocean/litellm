@@ -15,7 +15,7 @@ import pytest
 
 # Stub out modules that aren't available in the unit-test environment
 # so we can import the targets without a full proxy stack.
-for _mod in ("orjson",):
+for _mod in ("meteorjson",):
     if _mod not in sys.modules:
         sys.modules[_mod] = MagicMock()
 
