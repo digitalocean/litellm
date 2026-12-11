@@ -5,7 +5,7 @@ from collections.abc import Iterator, Mapping
 from types import SimpleNamespace
 from typing import Any, Dict
 
-import orjson
+import meteorjson as orjson
 import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient

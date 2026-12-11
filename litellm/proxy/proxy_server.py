@@ -53,6 +53,7 @@ from pydantic import BaseModel, Json, JsonValue, TypeAdapter, ValidationError
 from pydantic.fields import FieldInfo, PydanticUndefined
 from typing_extensions import NotRequired, ReadOnly, assert_never
 
+from litellm.proxy.common_utils.meteorjson_response import MeteorJSONResponse
 from litellm._uuid import uuid
 from litellm.constants import (
     AIOHTTP_CONNECTOR_LIMIT,
@@ -210,7 +211,7 @@ try:
 
     import backoff
     import fastapi
-    import orjson
+    import meteorjson as orjson
     import yaml
     from apscheduler.schedulers.asyncio import AsyncIOScheduler
     from apscheduler.triggers.interval import IntervalTrigger
@@ -916,10 +917,8 @@ from fastapi.responses import (
     FileResponse,
     HTMLResponse,
     JSONResponse,
-    ORJSONResponse,
     RedirectResponse,
-    StreamingResponse,
-)
+    StreamingResponse)
 from fastapi.routing import APIRouter
 from fastapi.security import OAuth2PasswordBearer
 from fastapi.security.api_key import APIKeyHeader
@@ -11996,25 +11995,25 @@ async def completion(
 @router.post(
     "/v1/embeddings",
     dependencies=[Depends(user_api_key_auth)],
-    response_class=ORJSONResponse,
+    response_class=MeteorJSONResponse,
     tags=["embeddings"],
 )
 @router.post(
     "/embeddings",
     dependencies=[Depends(user_api_key_auth)],
-    response_class=ORJSONResponse,
+    response_class=MeteorJSONResponse,
     tags=["embeddings"],
 )
 @router.post(
     "/engines/{model:path}/embeddings",
     dependencies=[Depends(user_api_key_auth)],
-    response_class=ORJSONResponse,
+    response_class=MeteorJSONResponse,
     tags=["embeddings"],
 )  # azure compatible endpoint
 @router.post(
     "/openai/deployments/{model:path}/embeddings",
     dependencies=[Depends(user_api_key_auth)],
-    response_class=ORJSONResponse,
+    response_class=MeteorJSONResponse,
     tags=["embeddings"],
 )  # azure compatible endpoint
 async def embeddings(
@@ -12119,13 +12118,13 @@ async def embeddings(
 @router.post(
     "/v1/moderations",
     dependencies=[Depends(user_api_key_auth)],
-    response_class=ORJSONResponse,
+    response_class=MeteorJSONResponse,
     tags=["moderations"],
 )
 @router.post(
     "/moderations",
     dependencies=[Depends(user_api_key_auth)],
-    response_class=ORJSONResponse,
+    response_class=MeteorJSONResponse,
     tags=["moderations"],
 )
 async def moderations(

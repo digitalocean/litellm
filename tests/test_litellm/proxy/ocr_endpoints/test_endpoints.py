@@ -5,7 +5,7 @@ Tests for the proxy OCR endpoint helpers that select the response format
 
 from unittest.mock import AsyncMock, MagicMock
 
-import orjson
+import meteorjson as orjson
 import pytest
 from fastapi import HTTPException
 

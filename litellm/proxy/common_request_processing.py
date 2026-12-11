@@ -23,7 +23,7 @@ from urllib.parse import urlparse
 
 import anyio
 import httpx
-import orjson
+import meteorjson as orjson
 from fastapi import HTTPException, Request, status
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, TypeAdapter, ValidationError

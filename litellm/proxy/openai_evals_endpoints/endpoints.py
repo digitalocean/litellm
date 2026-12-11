@@ -4,7 +4,7 @@ OpenAI Evals API endpoints - /v1/evals
 
 from typing import Final
 
-import orjson
+import meteorjson as orjson
 from fastapi import APIRouter, Depends, Request, Response
 
 from litellm.proxy._types import UserAPIKeyAuth

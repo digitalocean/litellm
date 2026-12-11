@@ -16,7 +16,7 @@ from datetime import datetime, timezone
 from typing import Any, Final, NamedTuple, Protocol, Union, cast
 
 import fastapi
-import orjson
+import meteorjson as orjson
 from fastapi import HTTPException, Request, WebSocket, status
 from fastapi.security.api_key import APIKeyHeader
 from starlette.exceptions import WebSocketException

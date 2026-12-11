@@ -3,10 +3,9 @@ import io
 from collections.abc import Sequence
 from typing import Final, get_type_hints
 
-import orjson
+import meteorjson as orjson
 from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, UploadFile, status
-from fastapi.responses import ORJSONResponse
-
+from litellm.proxy.common_utils.meteorjson_response import MeteorJSONResponse
 import litellm
 from litellm.litellm_core_utils.prompt_templates.common_utils import (
     get_str_from_messages,
@@ -66,19 +65,19 @@ async def batch_to_bytesio(
 @router.post(
     "/v1/images/generations",
     dependencies=[Depends(user_api_key_auth)],
-    response_class=ORJSONResponse,
+    response_class=MeteorJSONResponse,
     tags=["images"],
 )
 @router.post(
     "/images/generations",
     dependencies=[Depends(user_api_key_auth)],
-    response_class=ORJSONResponse,
+    response_class=MeteorJSONResponse,
     tags=["images"],
 )
 @router.post(
     "/openai/deployments/{model:path}/images/generations",
     dependencies=[Depends(user_api_key_auth)],
-    response_class=ORJSONResponse,
+    response_class=MeteorJSONResponse,
     tags=["images"],
 )  # azure compatible endpoint
 async def image_generation(
@@ -240,7 +239,7 @@ async def image_generation(
 @router.post(
     "/openai/deployments/{model:path}/images/edits",
     dependencies=[Depends(user_api_key_auth)],
-    response_class=ORJSONResponse,
+    response_class=MeteorJSONResponse,
     tags=["images"],
 )  # azure compatible endpoint
 async def image_edit_api(

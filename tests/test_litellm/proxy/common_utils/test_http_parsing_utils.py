@@ -3,7 +3,7 @@ import json
 from typing import get_type_hints
 from unittest.mock import AsyncMock, MagicMock, patch
 
-import orjson
+import meteorjson as orjson
 import pytest
 from fastapi import Request
 from fastapi.testclient import TestClient

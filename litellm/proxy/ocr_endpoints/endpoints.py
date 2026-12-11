@@ -5,10 +5,9 @@ import json
 from collections.abc import Mapping
 from typing import Final, cast
 
-import orjson
+import meteorjson as orjson
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, UploadFile
-from fastapi.responses import ORJSONResponse
-
+from litellm.proxy.common_utils.meteorjson_response import MeteorJSONResponse
 from litellm._logging import verbose_proxy_logger
 from litellm.llms.base_llm.ocr.transformation import (
     OCR_REQUEST_FORMAT_HEADER,
@@ -250,13 +249,13 @@ async def _parse_ocr_request_body(request: Request) -> dict[str, object]:
 @router.post(
     "/v1/ocr",
     dependencies=[Depends(user_api_key_auth)],
-    response_class=ORJSONResponse,
+    response_class=MeteorJSONResponse,
     tags=["ocr"],
 )
 @router.post(
     "/ocr",
     dependencies=[Depends(user_api_key_auth)],
-    response_class=ORJSONResponse,
+    response_class=MeteorJSONResponse,
     tags=["ocr"],
 )
 async def ocr(
