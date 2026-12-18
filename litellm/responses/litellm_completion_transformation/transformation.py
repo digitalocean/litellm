@@ -480,9 +480,32 @@ class LiteLLMCompletionResponsesConfig:
             if litellm_logging_obj:
                 litellm_logging_obj.stream_options = stream_options
 
+        # DO: inference-proxy reinjects Responses `stop` under extra_body because
+        # LiteLLM drops top-level keys outside ResponsesAPIOptionalRequestParams.
+        # Promote that stop to a first-class chat completions param so DI models
+        # on the Responses→chat bridge (DeepSeek, Kimi, GLM, …) honor stop the
+        # same way /v1/chat/completions does. Also forward extra_body itself so
+        # fields like cache_salt survive the transform when callers invoke it
+        # directly (handler also merges kwargs, but unit tests call transform).
+        LiteLLMCompletionResponsesConfig._apply_extra_body_to_chat_completion_request(
+            litellm_completion_request, kwargs.get("extra_body")
+        )
+
         # only pass non-None values
         litellm_completion_request = {k: v for k, v in litellm_completion_request.items() if v is not None}
         return litellm_completion_request
+
+    @staticmethod
+    def _apply_extra_body_to_chat_completion_request(
+        litellm_completion_request: dict,
+        extra_body: object,
+    ) -> None:
+        if not isinstance(extra_body, dict) or not extra_body:
+            return
+        litellm_completion_request["extra_body"] = extra_body
+        stop = extra_body.get("stop")
+        if stop is not None:
+            litellm_completion_request["stop"] = stop
 
     @staticmethod
     def transform_responses_api_input_to_messages(

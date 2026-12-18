@@ -1258,6 +1258,43 @@ class TestFunctionCallTransformation:
 
         assert result["safety_identifier"] == "user-7f3a"
 
+    def test_extra_body_stop_promoted_to_chat_completion_stop(self) -> None:
+        """DO: Responses stop arrives via extra_body; bridge must expose chat stop."""
+        result: Final = LiteLLMCompletionResponsesConfig.transform_responses_api_request_to_chat_completion_request(
+            model="hosted_vllm/deepseek-v4.1-flash",
+            input="Count from 1 to 10.",
+            responses_api_request={},
+            custom_llm_provider="hosted_vllm",
+            extra_body={"stop": ["7"], "cache_salt": "team-salt"},
+        )
+
+        assert result["stop"] == ["7"]
+        assert result["extra_body"] == {"stop": ["7"], "cache_salt": "team-salt"}
+
+    def test_extra_body_string_stop_promoted_to_chat_completion_stop(self) -> None:
+        result: Final = LiteLLMCompletionResponsesConfig.transform_responses_api_request_to_chat_completion_request(
+            model="hosted_vllm/glm-5.3",
+            input="hi",
+            responses_api_request={},
+            custom_llm_provider="hosted_vllm",
+            extra_body={"stop": "END"},
+        )
+
+        assert result["stop"] == "END"
+        assert result["extra_body"] == {"stop": "END"}
+
+    def test_extra_body_without_stop_still_forwarded(self) -> None:
+        result: Final = LiteLLMCompletionResponsesConfig.transform_responses_api_request_to_chat_completion_request(
+            model="hosted_vllm/deepseek-v4.1-flash",
+            input="hi",
+            responses_api_request={},
+            custom_llm_provider="hosted_vllm",
+            extra_body={"cache_salt": "team-salt"},
+        )
+
+        assert "stop" not in result
+        assert result["extra_body"] == {"cache_salt": "team-salt"}
+
     def test_parallel_tool_calls_dropped_when_no_chat_tools_remain(self) -> None:
         transform: Final = LiteLLMCompletionResponsesConfig.transform_responses_api_request_to_chat_completion_request
         codex_tool_search: Final = {
