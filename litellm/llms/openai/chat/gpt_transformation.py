@@ -328,6 +328,10 @@ class OpenAIGPTConfig(BaseLLMModelInfo, BaseConfig):
             content_item = content_item_typed
         return content_item
 
+    def _keeps_images_in_tool_messages(self, model: str) -> bool:
+        """Whether the model accepts image parts in role:"tool" messages. If not, they move to a user message."""
+        return False
+
     # fmt: off
 
     @overload
@@ -352,14 +356,18 @@ class OpenAIGPTConfig(BaseLLMModelInfo, BaseConfig):
     ) -> list[AllMessageValues] | Coroutine[object, object, list[AllMessageValues]]:
         """OpenAI no longer supports image_url as a string, so we need to convert it to a dict"""
         stripped_messages: Final = drop_tool_reference_parts_from_tool_messages(messages)
-        hoisted_messages: Final = hoist_images_from_tool_messages(stripped_messages)
+        keeps_tool_images: Final = self._keeps_images_in_tool_messages(model)
+        hoisted_messages: Final = (
+            stripped_messages if keeps_tool_images else hoist_images_from_tool_messages(stripped_messages)
+        )
+        transformed_roles: Final = ("user", "tool") if keeps_tool_images else ("user",)
 
         async def _async_transform():
             for message in hoisted_messages:
                 message_content = message.get("content")
                 message_role = message.get("role")
 
-                if message_role == "user" and message_content and isinstance(message_content, list):
+                if message_role in transformed_roles and message_content and isinstance(message_content, list):
                     message_content_types = cast(list[OpenAIMessageContentListBlock], message_content)
                     for i, content_item in enumerate(message_content_types):
                         message_content_types[i] = await self._async_transform_content_item(
@@ -373,7 +381,7 @@ class OpenAIGPTConfig(BaseLLMModelInfo, BaseConfig):
             for message in hoisted_messages:
                 message_content = message.get("content")
                 message_role = message.get("role")
-                if message_role == "user" and message_content and isinstance(message_content, list):
+                if message_role in transformed_roles and message_content and isinstance(message_content, list):
                     message_content_types = cast(list[OpenAIMessageContentListBlock], message_content)
                     for i, content_item in enumerate(message_content):
                         message_content_types[i] = self._transform_content_item(

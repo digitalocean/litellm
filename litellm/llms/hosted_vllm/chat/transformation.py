@@ -36,6 +36,9 @@ from ...openai.chat.gpt_transformation import OpenAIGPTConfig
 # field (and uses it for strict tool calling).
 HOSTED_VLLM_TOOL_SCHEMA_MIN_VERSION = Version("0.24.0")
 
+# These chat templates print an image in a tool message as text instead of placing it.
+_NO_TOOL_IMAGES_PATTERN: Final = re.compile(r"llama-4|ministral|mistral-3", re.IGNORECASE)
+
 # Successful GET {api_root}/version lookups, keyed by normalized api_base.
 _vllm_version_cache: dict[str, str] = {}
 
@@ -121,6 +124,13 @@ def _strip_legacy_tool_schema_fields(tools: Any) -> Any:
 
 
 class HostedVLLMChatConfig(OpenAIGPTConfig):
+    def _keeps_images_in_tool_messages(self, model: str) -> bool:
+        """
+        vLLM accepts images in tool messages and most chat templates place them there. Moving
+        them to a user message loses which tool call each image answers.
+        """
+        return _NO_TOOL_IMAGES_PATTERN.search(model) is None
+
     def _convert_custom_tools_to_function_tools(self, tools: list[dict[str, object]]) -> list[dict[str, object]]:
         """
         vLLM chat completions currently accepts only OpenAI function tools.

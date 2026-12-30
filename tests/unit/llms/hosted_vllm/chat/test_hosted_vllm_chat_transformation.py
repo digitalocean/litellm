@@ -1,3 +1,4 @@
+import copy
 import json
 from unittest.mock import MagicMock, patch
 
@@ -531,3 +532,79 @@ def test_hosted_vllm_custom_tools_use_top_level_input_schema():
     assert tools[0]["function"]["name"] == "search"
     assert tools[0]["function"]["description"] == "Search docs"
     assert tools[0]["function"]["parameters"] == input_schema
+
+
+def _tool_image_messages(image_url):
+    return [
+        {"role": "user", "content": "What plant is this?"},
+        {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [{"id": "call_1", "type": "function", "function": {"name": "get_photo", "arguments": "{}"}}],
+        },
+        {
+            "role": "tool",
+            "tool_call_id": "call_1",
+            "content": [{"type": "text", "text": "Photo:"}, {"type": "image_url", "image_url": image_url}],
+        },
+        {"role": "user", "content": "Describe it."},
+    ]
+
+
+async def _transform(model, messages, is_async):
+    config = HostedVLLMChatConfig()
+    kwargs = {"model": model, "messages": messages, "optional_params": {}, "litellm_params": {}, "headers": {}}
+    if is_async:
+        return (await config.async_transform_request(**kwargs))["messages"]
+    return config.transform_request(**kwargs)["messages"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("is_async", [False, True])
+@pytest.mark.parametrize("model", ["moonshotai/Kimi-K3.2-Flash", "zai-org/GLM-5.3-Flash", "my-finetune"])
+async def test_hosted_vllm_keeps_images_in_tool_messages(model, is_async):
+    image_url = {"url": "https://example.com/plant.png"}
+    assert await _transform(model, _tool_image_messages(image_url), is_async) == _tool_image_messages(image_url)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("is_async", [False, True])
+async def test_hosted_vllm_keeps_each_tool_image_with_its_call(is_async):
+    results = [
+        {"role": "tool", "tool_call_id": call_id, "content": [{"type": "image_url", "image_url": {"url": url}}]}
+        for call_id, url in [
+            ("call_back", "https://example.com/back.png"),
+            ("call_front", "https://example.com/front.png"),
+        ]
+    ]
+    assert await _transform("zai-org/GLM-5.3-Flash", copy.deepcopy(results), is_async) == results
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("is_async", [False, True])
+@pytest.mark.parametrize(
+    "model",
+    [
+        "llama-4-maverick",
+        "meta-llama/Llama-4-Maverick-17B-128E-Instruct",
+        "mistral-3-14B",
+        "mistralai/Ministral-3-14B-Instruct-2512",
+    ],
+)
+async def test_hosted_vllm_moves_tool_images_when_the_template_cannot_place_them(model, is_async):
+    image_url = {"url": "https://example.com/plant.png"}
+    messages = await _transform(model, _tool_image_messages(image_url), is_async)
+
+    assert [m["role"] for m in messages] == ["user", "assistant", "tool", "user", "user"]
+    assert messages[2]["content"] == [{"type": "text", "text": "Photo:"}]
+    assert messages[3]["content"][1] == {"type": "image_url", "image_url": image_url}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("is_async", [False, True])
+@pytest.mark.parametrize(
+    "image_url", ["https://example.com/plant.png", {"url": "https://example.com/plant.png", "format": "image/png"}]
+)
+async def test_hosted_vllm_normalizes_images_kept_in_tool_messages(image_url, is_async):
+    messages = await _transform("kimi-k3.2-flash", _tool_image_messages(image_url), is_async)
+    assert messages[2]["content"][1] == {"type": "image_url", "image_url": {"url": "https://example.com/plant.png"}}
