@@ -36,9 +36,8 @@ from ...openai.chat.gpt_transformation import OpenAIGPTConfig
 # field (and uses it for strict tool calling).
 HOSTED_VLLM_TOOL_SCHEMA_MIN_VERSION = Version("0.24.0")
 
-# Served names look like "kimi-k3.2-flash" or "moonshotai/Kimi-K3.2-Flash".
-_KIMI_VERSION_PATTERN: Final = re.compile(r"(?:^|/)kimi-k(\d+)(?:\.(\d+))?(?:-|$)", re.IGNORECASE)
-_KIMI_TOOL_IMAGES_MIN_VERSION: Final = (3, 2)
+# These chat templates print an image in a tool message as text instead of placing it.
+_NO_TOOL_IMAGES_PATTERN: Final = re.compile(r"llama-4|ministral|mistral-3", re.IGNORECASE)
 
 # Successful GET {api_root}/version lookups, keyed by normalized api_base.
 _vllm_version_cache: dict[str, str] = {}
@@ -127,13 +126,10 @@ def _strip_legacy_tool_schema_fields(tools: Any) -> Any:
 class HostedVLLMChatConfig(OpenAIGPTConfig):
     def _keeps_images_in_tool_messages(self, model: str) -> bool:
         """
-        The Kimi K3.2+ chat template renders images inside tool messages itself,
-        so moving them to a user message only adds text to the prompt.
+        vLLM accepts images in tool messages and most chat templates place them there. Moving
+        them to a user message loses which tool call each image answers.
         """
-        match: Final = _KIMI_VERSION_PATTERN.search(model)
-        if match is None:
-            return False
-        return (int(match.group(1)), int(match.group(2) or 0)) >= _KIMI_TOOL_IMAGES_MIN_VERSION
+        return _NO_TOOL_IMAGES_PATTERN.search(model) is None
 
     def _convert_custom_tools_to_function_tools(self, tools: list[dict[str, object]]) -> list[dict[str, object]]:
         """
